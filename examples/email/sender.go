@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/termermc/streamfleet"
+	"pkg.termer.net/streamfleet"
 )
 
 // EmailSenderWorker is a worker that sends emails that were put on the email queue.

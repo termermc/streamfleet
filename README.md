@@ -61,7 +61,7 @@ are no features that rely on centralized coordination, other than Redis itself
 To add the library to your project, run:
 
 ```bash
-go get github.com/termermc/streamfleet
+go get pkg.termer.net/streamfleet
 ```
 
 To see some examples, visit the [examples](./examples) directory.
@@ -76,7 +76,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/termermc/streamfleet"
+	"pkg.termer.net/streamfleet"
 )
 
 func main() {

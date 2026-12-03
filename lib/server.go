@@ -7,9 +7,8 @@ import (
 	"log/slog"
 	"net"
 	"strings"
+	"sync"
 	"time"
-
-	"github.com/puzpuzpuz/xsync/v4"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -90,7 +89,8 @@ type Server struct {
 
 	// A mapping of IDs of tasks that are currently in progress to their cancellation context.
 	// This is used to cancel tasks that are in progress.
-	inProgress *xsync.Map[string, context.CancelFunc]
+	inProgress   map[string]context.CancelFunc
+	inProgressMu sync.Mutex
 
 	// The logger to use.
 	logger *slog.Logger
@@ -131,7 +131,7 @@ func NewServer(ctx context.Context, opt ServerOpt) (*Server, error) {
 		client:        client,
 		pendingTasks:  make(chan *queuedTask, opt.HandlerConcurrency),
 		finishedChan:  make(chan struct{}, opt.HandlerConcurrency),
-		inProgress:    xsync.NewMap[string, context.CancelFunc](),
+		inProgress:    make(map[string]context.CancelFunc),
 		logger:        logger,
 	}
 
@@ -308,10 +308,14 @@ func (s *Server) procLoop() {
 		ctx, cancel := context.WithCancel(context.Background())
 		cleanup := func() {
 			cancel()
-			s.inProgress.Delete(queued.Task.Id)
+			s.inProgressMu.Lock()
+			delete(s.inProgress, queued.Task.Id)
+			s.inProgressMu.Unlock()
 		}
 
-		s.inProgress.Store(queued.Task.Id, cancel)
+		s.inProgressMu.Lock()
+		s.inProgress[queued.Task.Id] = cancel
+		s.inProgressMu.Unlock()
 
 		handlerDone := make(chan struct{})
 
@@ -655,11 +659,12 @@ func (s *Server) Close() error {
 	close(s.pendingTasks)
 
 	// Cancel all in-progress tasks.
-	s.inProgress.Range(func(id string, cancel context.CancelFunc) bool {
+	s.inProgressMu.Lock()
+	for id, cancel := range s.inProgress {
 		cancel()
-		s.inProgress.Delete(id)
-		return true
-	})
+		delete(s.inProgress, id)
+	}
+	s.inProgressMu.Unlock()
 
 	// Wait for all task processing loops to finish.
 	for range s.opt.HandlerConcurrency {

@@ -1,4 +1,4 @@
-package tests
+package test
 
 import (
 	"context"
@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/termermc/streamfleet"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
+	"pkg.termer.net/streamfleet"
 )
 
 const TestQueue1 = "test-queue-1"

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"time"
+	"uuid"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -97,7 +98,7 @@ type TaskOpt struct {
 
 func newTask(data string, clientId string, sendNotif bool, opt TaskOpt) *Task {
 	return &Task{
-		Id:                MustUuidV7(),
+		Id:                uuid.NewV7().String(),
 		ClientId:          clientId,
 		Data:              data,
 		MaxRetries:        opt.MaxRetries,

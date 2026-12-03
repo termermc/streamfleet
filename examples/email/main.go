@@ -7,7 +7,7 @@ import (
 	"context"
 	"net/mail"
 
-	"github.com/termermc/streamfleet"
+	"pkg.termer.net/streamfleet"
 )
 
 // The queue key used for pending emails.

@@ -7,7 +7,7 @@ import (
 	"net/mail"
 	"time"
 
-	"github.com/termermc/streamfleet"
+	"pkg.termer.net/streamfleet"
 )
 
 const emailExpireDuration = 1 * time.Hour
