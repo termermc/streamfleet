@@ -5,6 +5,8 @@ Customizable Go work queue implementation backed by Redis Streams (or Valkey Str
 Tasks placed on the queue are processed once by the worker that can pick up the task quickest.
 Completion can be optionally tracked.
 
+See also: [streamfleet-mail](https://pkg.termer.net/streamfleet-mail)
+
 ## Features
 
  - Optional task completion notifications
