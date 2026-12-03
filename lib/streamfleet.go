@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"time"
 	"uuid"
+
+	"github.com/redis/go-redis/v9"
 )
 
 // DefaultReceiverStreamGcInterval is the default interval at which receiver stream garbage collections are run.

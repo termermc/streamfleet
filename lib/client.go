@@ -294,7 +294,9 @@ func (c *Client) EnqueueAndTrack(queueKey string, data string, opt TaskOpt) (*Ta
 		resultChan: make(chan error, 1),
 	}
 
-	c.pendingTasks.Store(task.Id, taskHandle)
+	c.pendingTasksMu.Lock()
+	c.pendingTasks[task.Id] = taskHandle
+	c.pendingTasksMu.Unlock()
 
 	if !c.tryQueue(queuedTask{
 		Stream: stream,
@@ -311,7 +313,9 @@ func (c *Client) enqueueLoop() {
 	ctx := context.Background()
 
 	for queued := range c.queuedTasks {
-		pending, hasP := c.pendingTasks.Load(queued.Task.Id)
+		c.pendingTasksMu.Lock()
+		pending, hasP := c.pendingTasks[queued.Task.Id]
+		c.pendingTasksMu.Unlock()
 
 		if !c.isRunning {
 			if hasP {
@@ -482,7 +486,10 @@ func (c *Client) notifLoop() {
 				continue
 			}
 
-			pending, hasP := c.pendingTasks.LoadAndDelete(notif.TaskId)
+			c.pendingTasksMu.Lock()
+			pending, hasP := c.pendingTasks[notif.TaskId]
+			delete(c.pendingTasks, notif.TaskId)
+			c.pendingTasksMu.Unlock()
 			if !hasP {
 				// No corresponding local task.
 				continue
@@ -535,12 +542,14 @@ func (c *Client) Close() error {
 	close(c.queuedTasks)
 
 	// Cancel tracked pending tasks.
-	c.pendingTasks.Range(func(id string, handle *TaskHandle) bool {
-		if len(handle.resultChan) < cap(handle.resultChan) {
-			handle.resultChan <- ErrTaskCanceled
+	c.pendingTasksMu.Lock()
+	for _, handle := range c.pendingTasks {
+		select {
+		case handle.resultChan <- ErrTaskCanceled:
+		default:
 		}
-		return true
-	})
+	}
+	c.pendingTasksMu.Unlock()
 
 	// Delete receiver stream and consumer group.
 	ctx := context.Background()

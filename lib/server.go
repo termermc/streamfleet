@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/redis/go-redis/v9"
 )
 
 // TODO Figure out a good way to trim the stream.
@@ -306,10 +308,14 @@ func (s *Server) procLoop() {
 		ctx, cancel := context.WithCancel(context.Background())
 		cleanup := func() {
 			cancel()
-			s.inProgress.Delete(queued.Task.Id)
+			s.inProgressMu.Lock()
+			delete(s.inProgress, queued.Task.Id)
+			s.inProgressMu.Unlock()
 		}
 
-		s.inProgress.Store(queued.Task.Id, cancel)
+		s.inProgressMu.Lock()
+		s.inProgress[queued.Task.Id] = cancel
+		s.inProgressMu.Unlock()
 
 		handlerDone := make(chan struct{})
 
@@ -653,11 +659,14 @@ func (s *Server) Close() error {
 	close(s.pendingTasks)
 
 	// Cancel all in-progress tasks.
-	s.inProgress.Range(func(id string, cancel context.CancelFunc) bool {
+	s.inProgressMu.Lock()
+	for id, cancel := range s.inProgress {
 		cancel()
-		s.inProgress.Delete(id)
-		return true
-	})
+		s.inProgressMu.Lock()
+		delete(s.inProgress, id)
+		s.inProgressMu.Unlock()
+	}
+	s.inProgressMu.Unlock()
 
 	// Wait for all task processing loops to finish.
 	for range s.opt.HandlerConcurrency {
