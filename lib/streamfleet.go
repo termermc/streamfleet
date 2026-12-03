@@ -6,8 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"time"
-
-	"github.com/redis/go-redis/v9"
+	"uuid"
 )
 
 // DefaultReceiverStreamGcInterval is the default interval at which receiver stream garbage collections are run.
@@ -97,7 +96,7 @@ type TaskOpt struct {
 
 func newTask(data string, clientId string, sendNotif bool, opt TaskOpt) *Task {
 	return &Task{
-		Id:                MustUuidV7(),
+		Id:                uuid.NewV7().String(),
 		ClientId:          clientId,
 		Data:              data,
 		MaxRetries:        opt.MaxRetries,

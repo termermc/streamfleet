@@ -7,9 +7,9 @@ import (
 	"log/slog"
 	"net"
 	"strings"
+	"sync"
 	"time"
-
-	"github.com/puzpuzpuz/xsync/v4"
+	"uuid"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -67,7 +67,8 @@ type Client struct {
 	queuedTasks chan queuedTask
 
 	// A mapping of task IDs to their corresponding handles.
-	pendingTasks *xsync.Map[string, *TaskHandle]
+	pendingTasks   map[string]*TaskHandle
+	pendingTasksMu sync.Mutex
 
 	// The logger to use.
 	logger *slog.Logger
@@ -84,7 +85,7 @@ func NewClient(ctx context.Context, opt ClientOpt, queueKeys ...string) (*Client
 		return nil, ErrNoQueues
 	}
 
-	id := MustUuidV7()
+	id := uuid.NewV7().String()
 
 	client := opt.RedisOpt.ToClient()
 
@@ -115,7 +116,7 @@ func NewClient(ctx context.Context, opt ClientOpt, queueKeys ...string) (*Client
 		queueToStream:  queueToStream,
 		client:         client,
 		queuedTasks:    make(chan queuedTask, opt.MaxLocalQueueSize),
-		pendingTasks:   xsync.NewMap[string, *TaskHandle](),
+		pendingTasks:   make(map[string]*TaskHandle),
 		logger:         logger,
 		recvGcInterval: receiverStreamHeartbeatInterval,
 	}
@@ -187,9 +188,10 @@ func (c *Client) expiryLoop() {
 			break
 		}
 
-		c.pendingTasks.Range(func(id string, handle *TaskHandle) bool {
+		c.pendingTasksMu.Lock()
+		for id, handle := range c.pendingTasks {
 			if !handle.expTs.IsZero() && time.Now().After(handle.expTs) {
-				c.pendingTasks.Delete(id)
+				delete(c.pendingTasks, id)
 
 				// Try to send an expiry error.
 				select {
@@ -197,8 +199,8 @@ func (c *Client) expiryLoop() {
 				default:
 				}
 			}
-			return true
-		})
+		}
+		c.pendingTasksMu.Unlock()
 	}
 }
 

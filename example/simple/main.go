@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/termermc/streamfleet"
+	"pkg.termer.net/streamfleet"
 )
 
 func main() {

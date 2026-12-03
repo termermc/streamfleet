@@ -47,10 +47,10 @@ As well as being fault-tolerance, the implementation aims to be as autonomous as
 To add the library to your project, run:
 
 ```bash
-go get github.com/termermc/streamfleet
+go get pkg.termer.net/streamfleet
 ```
 
-To see some examples, visit the [examples](./examples) directory.
+To see some examples, visit the [examples](example) directory.
 
 ### Simple Example
 
@@ -62,7 +62,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/termermc/streamfleet"
+	"pkg.termer.net/streamfleet"
 )
 
 func main() {

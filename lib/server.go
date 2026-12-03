@@ -7,11 +7,8 @@ import (
 	"log/slog"
 	"net"
 	"strings"
+	"sync"
 	"time"
-
-	"github.com/puzpuzpuz/xsync/v4"
-
-	"github.com/redis/go-redis/v9"
 )
 
 // TODO Figure out a good way to trim the stream.
@@ -90,7 +87,8 @@ type Server struct {
 
 	// A mapping of IDs of tasks that are currently in progress to their cancellation context.
 	// This is used to cancel tasks that are in progress.
-	inProgress *xsync.Map[string, context.CancelFunc]
+	inProgress   map[string]context.CancelFunc
+	inProgressMu sync.Mutex
 
 	// The logger to use.
 	logger *slog.Logger
@@ -131,7 +129,7 @@ func NewServer(ctx context.Context, opt ServerOpt) (*Server, error) {
 		client:        client,
 		pendingTasks:  make(chan *queuedTask, opt.HandlerConcurrency),
 		finishedChan:  make(chan struct{}, opt.HandlerConcurrency),
-		inProgress:    xsync.NewMap[string, context.CancelFunc](),
+		inProgress:    make(map[string]context.CancelFunc),
 		logger:        logger,
 	}
 
