@@ -67,4 +67,4 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
-replace pkg.termer.net/streamfleet => ./../lib
+replace pkg.termer.net/streamfleet => ../lib

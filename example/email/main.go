@@ -33,6 +33,9 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+	defer func() {
+		_ = client.Close()
+	}()
 
 	addr, err := mail.ParseAddress("sales@palantir.com")
 	if err != nil {

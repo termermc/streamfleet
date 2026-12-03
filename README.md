@@ -64,7 +64,7 @@ To add the library to your project, run:
 go get pkg.termer.net/streamfleet
 ```
 
-To see some examples, visit the [examples](./examples) directory.
+To see some examples, visit the [examples](example) directory.
 
 ### Simple Example
 
