@@ -662,9 +662,7 @@ func (s *Server) Close() error {
 	s.inProgressMu.Lock()
 	for id, cancel := range s.inProgress {
 		cancel()
-		s.inProgressMu.Lock()
 		delete(s.inProgress, id)
-		s.inProgressMu.Unlock()
 	}
 	s.inProgressMu.Unlock()
 
