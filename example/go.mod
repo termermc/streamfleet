@@ -1,6 +1,6 @@
 module example
 
-go 1.26.0
+go 1.27
 
 require pkg.termer.net/streamfleet v0.0.0
 

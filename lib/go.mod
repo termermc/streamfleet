@@ -1,6 +1,6 @@
 module pkg.termer.net/streamfleet
 
-go 1.26.0
+go 1.27
 
 require github.com/redis/go-redis/v9 v9.24.1
 
